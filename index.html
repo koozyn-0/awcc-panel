@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v8O7EEjSvUSS46Q5WBXXN4VL9PbbVNLTAawpuSm9DkI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P/znuf/ek1Bg/ZBkojaAvRlTW7dPlIeXBHB4S42CkV4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1975,16 +1975,17 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const wpisy = [];
     const dodaj = (lista, zmieniono, pola, meta, otworz) => {
       const p = pola.filter(Boolean).map((t) => ({ tekst: t, norm: bezZnakow(t) }));
-      if (p.length) wpisy.push({ lista, zmieniono, pola: p, calosc: p.map((x) => x.norm).join('\n'), meta: meta.filter(Boolean).join(' · '), otworz });
+      // meta: funkcja liczona tylko dla wyświetlanych wyników (formatowanie dat jest kosztowne przy tysiącach wpisów)
+      if (p.length) wpisy.push({ lista, zmieniono, pola: p, calosc: p.map((x) => x.norm).join('\n'), meta: () => meta().filter(Boolean).join(' · '), otworz });
     };
-    for (const z of d.zadania) dodaj('zadania', z.zmieniono, [z.tytul, z.opis], [z.priorytet, z.status, z.termin ? 'termin ' + ladnaData(z.termin) : ''], () => otworzFormularzZadania(z.id));
-    for (const q of d.qa) dodaj('qa', q.zmieniono, [q.tytul, q.notatka], [q.etap, WYNIK_ZNAK[q.wynik] + ' ' + NAZWA_WYNIKU[q.wynik]], () => otworzFormularzQA(q.id));
-    for (const w of d.wdrozenia) dodaj('wdrozenia', w.zmieniono, [w.wersja, w.instancje, w.uwagi], [ladnaData(w.data), w.status], () => otworzFormularzWdrozenia(w.id));
-    for (const x of d.dziennik) dodaj('dziennik', x.zmieniono, [x.opis], [ladnaData(x.data), x.typ, x.wynik ? WYNIK_ZNAK[x.wynik] : ''], () => otworzFormularzWpisu(x.id));
-    for (const o of d.obowiazki) dodaj('obowiazki', o.zmieniono, [o.nazwa, o.kiedy], [o.czestotliwosc], () => otworzFormularzObowiazku(o.id));
+    for (const z of d.zadania) dodaj('zadania', z.zmieniono, [z.tytul, z.opis], () => [z.priorytet, z.status, z.termin ? 'termin ' + ladnaData(z.termin) : ''], () => otworzFormularzZadania(z.id));
+    for (const q of d.qa) dodaj('qa', q.zmieniono, [q.tytul, q.notatka], () => [q.etap, WYNIK_ZNAK[q.wynik] + ' ' + NAZWA_WYNIKU[q.wynik]], () => otworzFormularzQA(q.id));
+    for (const w of d.wdrozenia) dodaj('wdrozenia', w.zmieniono, [w.wersja, w.instancje, w.uwagi], () => [ladnaData(w.data), w.status], () => otworzFormularzWdrozenia(w.id));
+    for (const x of d.dziennik) dodaj('dziennik', x.zmieniono, [x.opis], () => [ladnaData(x.data), x.typ, x.wynik ? WYNIK_ZNAK[x.wynik] : ''], () => otworzFormularzWpisu(x.id));
+    for (const o of d.obowiazki) dodaj('obowiazki', o.zmieniono, [o.nazwa, o.kiedy], () => [o.czestotliwosc], () => otworzFormularzObowiazku(o.id));
     for (const g of d.godziny) {
       const biezacy = g.miesiac === biezacyMiesiac();
-      for (const k of g.kroki) dodaj('godziny', g.zmieniono, [k.nazwa], [nazwaMiesiaca(g.miesiac), k.zrobione ? '✔ zrobione' : 'do zrobienia', biezacy ? '' : 'tylko odczyt'],
+      for (const k of g.kroki) dodaj('godziny', g.zmieniono, [k.nazwa], () => [nazwaMiesiaca(g.miesiac), k.zrobione ? '✔ zrobione' : 'do zrobienia', biezacy ? '' : 'tylko odczyt'],
         biezacy ? () => otworzFormularzKroku(g.id, k.id) : null);
     }
     return wpisy;
@@ -2023,10 +2024,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
         wyniki.append(el('section', { 'data-lista': g.lista },
           el('h3', { text: g.ikona + ' ' + g.nazwa + ' (' + t.length + ')' }),
           el('ul', null, t.slice(0, MAX_WYNIKOW_GRUPY).map((w) => {
-            const fragment = fragmentTrafienia(w, slowa);
+            const fragment = fragmentTrafienia(w, slowa), meta = w.meta();
             return el('li', null, el('button', { type: 'button', class: 'wynik', onclick: () => przejdz(g, w) },
               el('span', { class: 'glowny', text: skrocTekst(w.pola[0].tekst, 90) }),
-              w.meta ? el('span', { class: 'drobny', text: w.meta }) : null,
+              meta ? el('span', { class: 'drobny', text: meta }) : null,
               fragment ? el('span', { class: 'drobny fragment', text: fragment }) : null));
           })),
           t.length > MAX_WYNIKOW_GRUPY ? el('p', { class: 'drobny', text: 'I jeszcze ' + (t.length - MAX_WYNIKOW_GRUPY) + '. Dopisz kolejne słowo, aby zawęzić.' }) : null));
