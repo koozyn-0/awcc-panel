@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności + poprawki po teście na telefonie (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fic6sUZQyZjo3ZFZbrd6QHsJuZ+4Hsd7ne46IXLux6A='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NRIHe6aLGYNiX6nedGPiQ+Sf33VQrZ3H5YkCBjB0Mpo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -39,7 +39,7 @@
   --f-drobny: .78rem; --f-maly: .88rem; --f-zwykly: 1rem; --f-tytul: 1.05rem; --f-sekcja: 1.35rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-motyw="jasny"]) {
     --tlo: #111317; --karta: #1b1e24; --tekst: #e8eaef; --tekst2: #a4abb9; --ramka: #2e333c;
     --ramka-pola: #666e7c;
     --akcent: #7ea6ff; --akcent-tekst: #0d1424; --akcent-tlo: #1d2842;
@@ -49,6 +49,17 @@
     --cien: none;
   }
 }
+/* Cykl 18 (D47): wybór wyglądu w panelu (zakładka Kopia) ma pierwszeństwo przed ustawieniem telefonu */
+:root[data-motyw="ciemny"] {
+    --tlo: #111317; --karta: #1b1e24; --tekst: #e8eaef; --tekst2: #a4abb9; --ramka: #2e333c;
+    --ramka-pola: #666e7c;
+    --akcent: #7ea6ff; --akcent-tekst: #0d1424; --akcent-tlo: #1d2842;
+    --czerwony: #ff8a80; --czerwony-tlo: #3a1c1b;
+    --pomarancz: #ffb86b; --pomarancz-tlo: #3a2a13;
+    --zielony: #7fd197; --zielony-tlo: #16301e;
+    --cien: none;
+}
+:root { color-scheme: light dark; } :root[data-motyw="jasny"] { color-scheme: light; } :root[data-motyw="ciemny"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -140,7 +151,8 @@ h3 { font-size: var(--f-tytul); margin: 0 0 10px; }
 }
 .przycisk.glowny, button.glowny { background: var(--akcent); color: var(--akcent-tekst); border-color: var(--akcent); font-weight: 600; }
 button.niebezpieczny { background: var(--czerwony); color: #fff; border-color: var(--czerwony); font-weight: 600; }
-@media (prefers-color-scheme: dark) { button.niebezpieczny { color: #1b0b0a; } }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) button.niebezpieczny { color: #1b0b0a; } }
+:root[data-motyw="ciemny"] button.niebezpieczny { color: #1b0b0a; }
 .przyciski { display: flex; flex-wrap: wrap; gap: 10px; }
 .ukryty-plik { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
@@ -248,7 +260,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .pozycja .ikony-wiersza { display: flex; flex: none; gap: 0; align-items: center; }
 #lista-qa .tytul-zadania { flex: 1 1 0; }
 #lista-qa .szybkie { order: 1; }
-#lista-qa .podpowiedz { order: 2; }
+#lista-qa .podpowiedz { order: 3; }
+/* Cykl 18 (D46): przyciski z podpisem; na telefonie w osobnym rzędzie pod listami wyboru */
+.ikona-przycisk.z-podpisem { font-size: var(--f-maly); padding: 6px 10px; border-color: var(--ramka); white-space: nowrap; }
+#lista-qa .ikony-wiersza { order: 2; gap: 8px; }
 @media (min-width: 600px) { #lista-qa .tytul-zadania { flex: 1 1 200px; } #lista-qa .ikony-wiersza { order: 1; } }
 .podpowiedz { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 10px; background: var(--czerwony-tlo); font-size: var(--f-maly); }
 .podpowiedz button { min-height: 44px; }
@@ -851,6 +866,45 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     return el('div', { class: 'kafelek' + (klasa && liczba > 0 ? ' ' + klasa : '') },
       el('div', { class: 'liczba', text: liczba }), el('div', { class: 'etykieta', text: etykieta }));
   }
+  // Cykl 18 (D48): instrukcja „Dodaj do ekranu początkowego” (iPhone / iPad). Ukrycie zapamiętane tylko na tym urządzeniu (poza kopią).
+  const KLUCZ_EKRAN = 'awcc-ukryj-ekran';
+  const naIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const zIkony = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const ekranUkryty = () => { try { return localStorage.getItem(KLUCZ_EKRAN) === '1'; } catch (e) { return false; } };
+  function ukryjEkran(t) { try { if (t) localStorage.setItem(KLUCZ_EKRAN, '1'); else localStorage.removeItem(KLUCZ_EKRAN); } catch (e) { /* brak dostępu */ } odswiez(); }
+  function krokiEkranu() {
+    return el('ol', { class: 'kroki-planu' },
+      el('li', { text: 'Dotknij „Udostępnij” (kwadrat ze strzałką w górę ⬆️) na pasku Safari. W nowszym iOS najpierw „⋯” (trzy kropki) obok paska adresu, potem „Udostępnij”.' }),
+      el('li', { text: 'Na liście wybierz „Do ekranu początkowego” (czasem trzeba przewinąć listę w dół).' }),
+      el('li', { text: 'Dotknij „Dodaj” i otwieraj panel z ikony „Dashboard”. Ikona ma osobne dane niż Safari: przenieś je kopią (w Safari „Pobierz kopię”, z ikony „Przywróć z kopii”).' }));
+  }
+  function kartaEkranu() {
+    if (!naIOS() || zIkony() || ekranUkryty()) return null;
+    return el('section', { class: 'karta', id: 'karta-ekran' },
+      el('div', { class: 'naglowek-karty' }, el('h3', { text: '📲 Dodaj panel do ekranu początkowego' }),
+        el('button', { type: 'button', id: 'ukryj-ekran', onclick: () => ukryjEkran(true) }, 'Ukryj')),
+      el('p', { class: 'drobny', text: 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych. Instrukcja jest też w zakładce Kopia.' }),
+      krokiEkranu());
+  }
+  const KLUCZ_WYGLAD = 'awcc-wyglad';
+  const WYGLADY = { auto: '🌓 Automatyczny', jasny: '☀️ Jasny', ciemny: '🌙 Ciemny' };
+  function ustawWyglad(w) {
+    if (!WYGLADY[w]) w = 'auto';
+    if (w === 'auto') document.documentElement.removeAttribute('data-motyw'); else document.documentElement.setAttribute('data-motyw', w);
+    return w;
+  }
+  function wybierzWyglad(w) {
+    w = ustawWyglad(w);
+    try { if (w === 'auto') localStorage.removeItem(KLUCZ_WYGLAD); else localStorage.setItem(KLUCZ_WYGLAD, w); } catch (e) { /* brak dostępu */ }
+    odswiez(); pokazKomunikat('Wygląd: ' + WYGLADY[w].slice(WYGLADY[w].indexOf(' ') + 1).toLowerCase() + '.', 'info');
+  }
+  function kartaWygladu() {
+    const biezacy = document.documentElement.getAttribute('data-motyw') || 'auto';
+    return el('section', { class: 'karta', id: 'karta-wyglad' }, el('h3', { text: '🎨 Wygląd' }),
+      el('div', { class: 'przyciski', role: 'group', 'aria-label': 'Wygląd panelu' }, Object.keys(WYGLADY).map((w) =>
+        el('button', { type: 'button', id: 'wyglad-' + w, class: w === biezacy ? 'glowny' : null, 'aria-pressed': String(w === biezacy), onclick: () => wybierzWyglad(w) }, WYGLADY[w]))),
+      el('p', { class: 'drobny', text: 'Automatyczny = jak w ustawieniach telefonu lub komputera. Wybór dotyczy tylko tego urządzenia i nie trafia do kopii.' }));
+  }
   function karta(tytul, ...dzieci) { return el('section', { class: 'karta' }, el('h3', { text: tytul }), dzieci); }
   function pustaLista(krok) {
     return el('p', { class: 'pusto', text: 'Brak danych. Dodawanie i edycja: krok ' + krok + '. Na próbę wczytaj dane demonstracyjne w zakładce „Kopia”.' });
@@ -1131,7 +1185,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const pustyKomunikat = aktywne.length === 0
       ? 'Brak aktywnych zadań. Dodaj zadanie przyciskiem „➕ Dodaj zadanie”.'
       : 'Brak zadań dla filtra „' + FILTRY[filtr].nazwa + '”.';
-    return [naglowekSekcji(s),
+    return [naglowekSekcji(s), kartaEkranu(),
       el('div', { class: 'akcje-sekcji' },
         el('button', { type: 'button', class: 'glowny', id: 'przycisk-dodaj-zadanie', onclick: () => otworzFormularzZadania(null) }, '➕ Dodaj zadanie'),
         el('button', { type: 'button', id: 'przycisk-daily', title: 'Tekst wg reporting-assistant/daily.md', onclick: kopiujDaily }, '📋 Ściąga na daily')),
@@ -1293,9 +1347,9 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
         wybor('etap', ZBIORY.etapQA, 'Etap', (x) => x),
         wybor('wynik', ZBIORY.wynikQA, 'Wynik', (x) => WYNIK_ZNAK[x] + ' ' + NAZWA_WYNIKU[x])),
       el('div', { class: 'ikony-wiersza' },
-        el('button', { type: 'button', class: 'ikona-przycisk kopiuj-polecenie', 'aria-label': 'Kopiuj polecenie dla Claude: ' + q.tytul.slice(0, 60),
-          title: 'Kopiuj polecenie dla Claude', onclick: () => kopiujPolecenieQA(q.id) }, '📋'),
-        el('button', { type: 'button', class: 'ikona-przycisk', 'aria-label': 'Edytuj: ' + q.tytul.slice(0, 60), onclick: () => otworzFormularzQA(q.id) }, '✏️')),
+        el('button', { type: 'button', class: 'ikona-przycisk kopiuj-polecenie z-podpisem', 'aria-label': 'Kopiuj polecenie dla Claude: ' + q.tytul.slice(0, 60),
+          title: 'Kopiuj polecenie dla Claude', onclick: () => kopiujPolecenieQA(q.id) }, '📋 Dla Claude'),
+        el('button', { type: 'button', class: 'ikona-przycisk z-podpisem', 'aria-label': 'Edytuj: ' + q.tytul.slice(0, 60), onclick: () => otworzFormularzQA(q.id) }, '✏️ Edytuj')),
       q.wynik === 'blad' && !q.zadanieId ? el('div', { class: 'podpowiedz' },
         el('span', { text: '💡 Wynik ❌ bez zadania. Utworzyć zadanie?' }),
         el('button', { type: 'button', class: 'przycisk-utworz', onclick: () => utworzZadanieZQA(q.id) }, '➕ Utwórz zadanie')) : null);
@@ -1320,6 +1374,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
         el('div', { class: 'naglowek-karty' },
           el('h3', { id: 'naglowek-qa', text: 'Taski w testach' + (filtr !== 'wszystkie' ? ' · ' + FILTRY_QA[filtr].nazwa : '') + ' (' + pasujace.length + ')' }),
           filtr !== 'wszystkie' ? el('button', { type: 'button', id: 'qa-wszystkie', onclick: () => { stan.qaFiltr = 'wszystkie'; odswiez(); } }, 'Pokaż wszystkie') : null),
+        el('p', { class: 'drobny', id: 'legenda-qa', text: 'Wynik: ' + ZBIORY.wynikQA.map((x) => WYNIK_ZNAK[x] + ' ' + NAZWA_WYNIKU[x]).join(' · ') + '. „📋 Dla Claude” kopiuje polecenie do wklejenia w rozmowie z Claude.' }),
         widoczne.length ? el('ul', { class: 'lista', id: 'lista-qa' }, widoczne.map(wierszQA))
           : el('p', { class: 'pusto', id: 'brak-qa', text: q.length ? 'Brak wpisów dla filtra „' + FILTRY_QA[filtr].nazwa + '”.' : 'Brak wpisów QA. Dodaj pierwszy przyciskiem „➕ Dodaj wpis QA”.' }),
         pasujace.length > widoczne.length ? el('button', { type: 'button', class: 'pokaz-wiecej', id: 'wiecej-qa',
@@ -1899,6 +1954,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       onchange: (e) => { scalPlik(e.target.files[0]); e.target.value = ''; } });
     return [el('h2', { text: '💾 Kopia zapasowa i dane' }),
       el('p', { class: 'opis-sekcji', text: 'Dane są tylko w tej przeglądarce. Kopię trzymaj na swoim urządzeniu lub w prywatnej chmurze, nigdy w repozytorium.' }),
+      kartaWygladu(),
       karta('Stan',
         el('ul', { class: 'lista' },
           el('li', null, el('span', { class: 'glowny', text: 'Ostatnia kopia' }), el('strong', { id: 'stan-kopii',
@@ -1910,7 +1966,12 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
           el('li', null, el('span', { class: 'glowny', text: 'Trwały zapis' }), el('strong', { id: 'stan-trwalosci',
             text: stan.trwaly === true ? '✅ tak' : stan.trwaly === false ? '⚠️ niepewny: rób kopie' : 'brak danych' })),
           el('li', null, el('span', { class: 'glowny', text: 'Wpisy' }), el('span', { class: 'drobny',
-            text: LISTY.filter((x) => x !== 'historia').map((x) => NAZWY_LIST[x] + ': ' + l[x]).join(' · ') })))),
+            text: LISTY.filter((x) => x !== 'historia').map((x) => NAZWY_LIST[x] + ': ' + l[x]).join(' · ') }))),
+        stan.trwaly === true ? null : el('p', { class: 'drobny', id: 'wyjasnienie-trwalosci', text: 'ℹ️ Trwały zapis „niepewny” to decyzja przeglądarki, nie błąd panelu: przeglądarka może kiedyś usunąć dane strony (np. przy braku miejsca). Pomaga: panel otwierany z ikony na ekranie początkowym (karta niżej) i kopia co najmniej raz w tygodniu.' })),
+      karta('📲 Ekran początkowy (iPhone, iPad)',
+        el('p', { class: 'drobny', id: 'stan-ekranu', text: zIkony() ? '✅ Panel jest otwarty z ikony na ekranie początkowym.' : 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych.' }),
+        krokiEkranu(),
+        naIOS() && !zIkony() && ekranUkryty() ? el('button', { type: 'button', id: 'pokaz-ekran', onclick: () => ukryjEkran(false) }, 'Pokaż instrukcję w „Mój dzień”') : null),
       karta('Kopia zapasowa',
         el('div', { class: 'przyciski' },
           el('button', { type: 'button', class: 'glowny', id: 'przycisk-eksport', onclick: eksportuj }, '💾 Pobierz kopię'),
@@ -2095,6 +2156,8 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       stan.trwaly = !!t; if (biezacyWidok().id === 'kopia' && !document.getElementById('okno').open) odswiez();
     }).catch(() => { stan.trwaly = null; });
   }
+  // Cykl 18 (D47): wygląd automatyczny / jasny / ciemny (karta w zakładce Kopia); zapamiętany tylko na tym urządzeniu (poza kopią i scalaniem).
+  try { ustawWyglad(localStorage.getItem(KLUCZ_WYGLAD)); } catch (e) { ustawWyglad('auto'); }
   // Krok 9.11: wyszukiwarka (przycisk w nagłówku, skrót „/” poza polami formularzy)
   document.getElementById('przycisk-szukaj').addEventListener('click', otworzSzukanie);
   document.addEventListener('keydown', (e) => {
