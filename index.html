@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.12 (opis: README.md, decyzje: PROJECT_STATUS.md).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 (opis: README.md, decyzje: PROJECT_STATUS.md).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P/znuf/ek1Bg/ZBkojaAvRlTW7dPlIeXBHB4S42CkV4='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fic6sUZQyZjo3ZFZbrd6QHsJuZ+4Hsd7ne46IXLux6A='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -494,7 +494,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 
   // ---------- Zapis w przeglądarce ----------
   // surowe: tekst danych w przeglądarce w chwili ostatniego odczytu/zapisu (do wykrywania zmian z innej karty)
-  const stan = { dane: pusteDane(), zapisDziala: true, uszkodzone: false, surowe: null, zmianaWTle: false,
+  const stan = { dane: pusteDane(), zapisDziala: true, brakMiejsca: false, uszkodzone: false, surowe: null, zmianaWTle: false,
     filtr: 'wszystkie', zrobioneOtwarte: false, tydzienOtwarty: true, szukaj: '', // krok 9.11: ostatnie zapytanie (tylko w pamięci)
     // Krok 9.3: dziennik i historia (stan widoku, nie zapisywany)
     dzTyp: 'wszystkie', dzZakres: '30dni', dzLimit: 50, szybkiTyp: 'test', histSekcja: 'wszystkie', histLimit: 50, tydzienKopii: 'biezacy',
@@ -526,12 +526,20 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       const tekst = JSON.stringify(koperta(stan.dane));
       localStorage.setItem(KLUCZ, tekst);
       stan.surowe = tekst;
-      stan.zapisDziala = true;
+      stan.zapisDziala = true; stan.brakMiejsca = false;
       return true;
     } catch (e) {
       stan.zapisDziala = false;
+      // Krok 9.13: pełna pamięć przeglądarki (Chrome/Safari: QuotaExceededError, kod 22; Firefox: kod 1014)
+      stan.brakMiejsca = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
       return false;
     }
+  }
+  // Krok 9.13: rozmiar danych panelu w pamięci przeglądarki (znaki ≈ bajty dla tekstu JSON)
+  function rozmiarDanych() {
+    let n = 0;
+    for (const k of [KLUCZ, KLUCZ_PRZED, KLUCZ_USZKODZONE]) { try { n += (localStorage.getItem(k) || '').length; } catch (e) { /* brak dostępu */ } }
+    return n;
   }
   function odczytajSurowe() { try { return localStorage.getItem(KLUCZ); } catch (e) { return stan.surowe; } }
   // Każda zmiana danych przechodzi tędy. Jeśli inna karta zapisała w międzyczasie nowsze dane,
@@ -539,7 +547,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   function zmien(opis, fn) {
     if (stan.zapisDziala && odczytajSurowe() !== stan.surowe) { pokazKonflikt(opis); return false; }
     fn(stan.dane);
-    if (!zapisz()) pokazKomunikat('Nie udało się zapisać danych w przeglądarce.', 'uwaga');
+    if (!zapisz()) pokazKomunikat(stan.brakMiejsca ? 'Brak miejsca w pamięci przeglądarki: zmiana nie jest zapisana. Pobierz kopię.' : 'Nie udało się zapisać danych w przeglądarce.', 'uwaga');
     odswiez();
     return true;
   }
@@ -591,6 +599,11 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   // czas wyświetlania zależy od długości tekstu (2,6–5 s).
   const IKONA_KOMUNIKATU = { ok: '✅', uwaga: '⚠️', info: 'ℹ️' };
   function pokazKomunikat(tekst, rodzaj = 'ok') {
+    // Krok 9.13: gdy zapis nie działa, komunikat sukcesu („Zadanie dodane”) nie może sugerować, że dane są zapisane.
+    if (rodzaj === 'ok' && !stan.zapisDziala) {
+      tekst = '⚠️ ' + tekst.replace(/^[^\p{L}\p{N}]+/u, '') + ' Nie zapisano w przeglądarce' + (stan.brakMiejsca ? ' (brak miejsca): pobierz kopię.' : '.');
+      rodzaj = 'uwaga';
+    }
     const k = document.getElementById('komunikat');
     const maIkone = /^[^\p{L}\p{N}]/u.test(tekst);
     k.textContent = maIkone ? tekst : IKONA_KOMUNIKATU[rodzaj] + ' ' + tekst; k.classList.add('widoczny');
@@ -1889,7 +1902,9 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
           el('li', null, el('span', { class: 'glowny', text: 'Ostatnia kopia' }), el('strong', { id: 'stan-kopii',
             text: dni === null ? 'brak' : dni === 0 ? 'dziś' : dni + ' dni temu' })),
           el('li', null, el('span', { class: 'glowny', text: 'Zapis w przeglądarce' }), el('strong', { id: 'stan-zapisu',
-            text: stan.zapisDziala ? '✅ działa' : '❌ nie działa' })),
+            text: stan.zapisDziala ? '✅ działa' : stan.brakMiejsca ? '❌ brak miejsca' : '❌ nie działa' })),
+          el('li', null, el('span', { class: 'glowny', text: 'Rozmiar danych (z kopią sprzed importu)' }), el('strong', { id: 'rozmiar-danych',
+            text: 'ok. ' + Math.max(1, Math.round(rozmiarDanych() / 1024)) + ' KB' })),
           el('li', null, el('span', { class: 'glowny', text: 'Trwały zapis' }), el('strong', { id: 'stan-trwalosci',
             text: stan.trwaly === true ? '✅ tak' : stan.trwaly === false ? '⚠️ niepewny: rób kopie' : 'brak danych' })),
           el('li', null, el('span', { class: 'glowny', text: 'Wpisy' }), el('span', { class: 'drobny',
@@ -1938,7 +1953,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   // ---------- Banery ----------
   function banery() {
     const wynik = [];
-    if (!stan.zapisDziala) wynik.push(el('div', { class: 'baner blad', id: 'baner-zapis' },
+    if (!stan.zapisDziala && stan.brakMiejsca) wynik.push(el('div', { class: 'baner blad', id: 'baner-pamiec' },
+      el('p', { text: '❌ Brak miejsca w pamięci przeglądarki. Ostatnie zmiany są tylko na ekranie i znikną po zamknięciu strony. Pobierz kopię teraz (zawiera też te zmiany), potem zwolnij miejsce, np. usuń stare wpisy dziennika.' }),
+      el('button', { type: 'button', class: 'glowny', onclick: eksportuj }, 'Pobierz kopię')));
+    else if (!stan.zapisDziala) wynik.push(el('div', { class: 'baner blad', id: 'baner-zapis' },
       el('p', { text: '❌ Przeglądarka nie pozwala zapisywać danych. Zmiany znikną po zamknięciu strony. Pobierz kopię albo otwórz panel w innej przeglądarce.' })));
     if (stan.uszkodzone) wynik.push(el('div', { class: 'baner blad', id: 'baner-uszkodzone' },
       el('p', { text: '❌ Zapisane dane były uszkodzone i nie zostały wczytane. Odłożono je pod kluczem „' + KLUCZ_USZKODZONE + '”. Przywróć dane z kopii.' })));
