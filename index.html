@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rf5dualnKaFB0RWqhbFBWHtN3Re33JuAmsKWVJd989I='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8ADGUzdtimfPHRikBTFjTS9DkC29JFgoz8v8cvsAQTQ='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -238,7 +238,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 
 /* Krok 9.3: dziennik i historia */
 .segmenty.piec { grid-template-columns: repeat(5, 1fr); }
-/* Cykl 20 (D53): wynik w formularzach QA i dziennika jako zwykły napis (bez ikon); telefon: 3 w rzędzie, szerszy ekran: 5 */
+/* Cykl 20 (D53): wynik bez ikon: formularz QA = lista rozwijana; dziennik = przyciski z napisami (telefon: 3 w rzędzie, szerszy ekran: 5) */
 .segmenty.piec.napisy { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .segmenty.napisy .segment span { font-weight: 600; font-size: var(--f-maly); padding: 4px 6px; text-align: center; }
 .szybki-wpis { display: grid; grid-template-columns: 1fr; gap: 8px; }
@@ -1310,10 +1310,8 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const tytul = el('input', { type: 'text', id: 'pole-tytul-qa', maxlength: String(MAX_TYTUL), autocomplete: 'off', required: true, 'aria-required': 'true', value: q ? q.tytul : '' });
     const etap = el('select', { id: 'pole-etap' }, ZBIORY.etapQA.map((x) => el('option', { value: x, selected: x === (q ? q.etap : 'analiza') }, x)));
     const biezacyWynik = q ? q.wynik : 'w toku';
-    const wyniki = el('div', { class: 'segmenty piec napisy', role: 'radiogroup', 'aria-labelledby': 'etykieta-wynik-qa' },
-      ZBIORY.wynikQA.map((x) => el('label', { class: 'segment', title: NAZWA_WYNIKU[x] },
-        el('input', { type: 'radio', name: 'wynikqa', value: x, id: 'wynikqa-' + x.replace(' ', '-'), checked: x === biezacyWynik, 'aria-label': NAZWA_WYNIKU[x] }),
-        el('span', { text: NAZWA_WYNIKU[x] }))));
+    // Cykl 20 (D53): wynik jako lista rozwijana ze zwykłymi napisami (jak „Etap”), bez ikon
+    const wyniki = el('select', { id: 'pole-wynik-qa' }, ZBIORY.wynikQA.map((x) => el('option', { value: x, selected: x === biezacyWynik }, NAZWA_WYNIKU[x])));
     const notatka = el('textarea', { id: 'pole-notatka', maxlength: String(MAX_TEKST), rows: '3', text: q ? q.notatka : '' });
     // Zadania do powiązania: aktywne + obecnie powiązane (nawet zrobione).
     const zadania = stan.dane.zadania.filter((z) => z.status !== 'zrobione' || (q && z.id === q.zadanieId));
@@ -1324,7 +1322,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const tresc = el('div', { class: 'formularz' },
       el('label', { for: 'pole-tytul-qa', text: 'Task (ogólny opis, bez danych klientów) *' }), tytul,
       el('label', { for: 'pole-etap', text: 'Etap' }), etap,
-      el('div', { class: 'etykieta-grupy', id: 'etykieta-wynik-qa', text: 'Wynik' }), wyniki,
+      el('label', { for: 'pole-wynik-qa', text: 'Wynik' }), wyniki,
       el('label', { for: 'pole-notatka', text: 'Notatka (opcjonalnie)' }), notatka,
       el('label', { for: 'pole-zadanie', text: 'Powiązane zadanie' }), zadanie, blad);
     let zapisane = false;
@@ -1336,7 +1334,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const zapiszFormularz = () => {
       if (zapisane) return;
       zapisane = true;
-      const wybrany = tresc.querySelector('input[name="wynikqa"]:checked');
+      const wybrany = wyniki;
       const zid = stan.dane.zadania.some((z) => z.id === zadanie.value) ? zadanie.value : null;
       const w = zapiszQA(id, {
         tytul: tytul.value.trim().slice(0, MAX_TYTUL),
