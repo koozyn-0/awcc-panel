@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności + poprawki po teście na telefonie (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności + poprawki po testach na telefonie, cykle 18–19 (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NRIHe6aLGYNiX6nedGPiQ+Sf33VQrZ3H5YkCBjB0Mpo='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZWxkkMAIEGC9IbjUal+F5qCb7g/zAZJoxi93ysuzj/M='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -209,7 +209,11 @@ details.karta[open] > summary { margin-bottom: 4px; }
 .dzien-tygodnia h4::first-letter { text-transform: uppercase; }
 #tydzien > p.drobny { font-size: var(--f-drobny); color: var(--tekst2); margin-bottom: 0; }
 /* Krok 9.11: wyszukiwarka */
-.naglowek #przycisk-szukaj { font-size: 1.15rem; min-height: 44px; }
+.naglowek #przycisk-szukaj, .naglowek #przycisk-ustawienia { font-size: 1.15rem; min-height: 44px; padding: 6px; }
+/* Cykl 19 (D51): ⚙️ Ustawienia w nagłówku; aktywny widok podświetlony. Na telefonie krótsza data, żeby nagłówek został w 1 linii (66 px) */
+.naglowek a[aria-current="page"] { background: var(--akcent-tlo); border-color: var(--akcent); }
+.naglowek .data-pelna { display: none; }
+@media (min-width: 900px) { .naglowek .data-pelna { display: inline; } .naglowek .data-krotka { display: none; } }
 #wyniki-szukania h3 { font-size: var(--f-maly); color: var(--tekst2); margin: 14px 0 4px; }
 #wyniki-szukania ul { list-style: none; margin: 0; padding: 0; }
 button.wynik { display: block; width: 100%; min-height: 44px; padding: 8px; text-align: left; border-color: transparent; background: none; border-radius: 8px; }
@@ -254,6 +258,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .lista li.pozycja { align-items: center; gap: 4px 8px; padding: 6px 0; }
 .pozycja .tytul-zadania { flex: 1 1 200px; }
 .pozycja .szybkie { display: flex; flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; align-items: center; min-width: 0; }
+/* Cykl 19 (D52): podpis „Etap” / „Wynik” nad listą wyboru w QA */
+.pozycja .szybkie .pole-szybkie { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; gap: 2px; font-size: var(--f-drobny); color: var(--tekst2); }
+.pozycja .szybkie .pole-szybkie select { flex: none; width: 100%; }
+@media (min-width: 600px) { .pozycja .szybkie .pole-szybkie { flex: 0 1 auto; } }
 .pozycja .szybkie select { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; }
 @media (min-width: 600px) { .pozycja .szybkie { flex: 0 1 auto; } .pozycja .szybkie select { flex: 0 1 auto; max-width: 200px; } }
 /* Wiersz QA: telefon = tytuł + ikony w 1. rzędzie, listy wyboru na całą szerokość w 2.; od 600 px: tytuł, listy, ikony w jednym rzędzie. */
@@ -315,11 +323,12 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 <header class="naglowek">
   <div>
     <h1>Daily Dashboard</h1>
-    <div class="data" id="data-dzis"></div>
+    <div class="data" id="data-dzis"><span class="data-pelna"></span><span class="data-krotka"></span></div>
   </div>
   <div class="odstep"></div>
   <button type="button" class="ikona-przycisk" id="przycisk-szukaj" aria-label="Szukaj w panelu (skrót: /)" title="Szukaj (/)">🔍</button>
-  <a class="przycisk tylko-maly" href="#kopia" id="naglowek-kopia">💾 Kopia</a>
+  <a class="przycisk ikona-przycisk" href="#ustawienia" id="przycisk-ustawienia" data-sekcja="ustawienia" aria-label="Ustawienia" title="Ustawienia">⚙️</a>
+  <a class="przycisk tylko-maly" href="#kopia" id="naglowek-kopia" data-sekcja="kopia">💾 Kopia</a>
 </header>
 <nav class="menu" id="menu" aria-label="Sekcje panelu"></nav>
 <main class="tresc" id="tresc" tabindex="-1"></main>
@@ -353,6 +362,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       opis: 'Wpisy dziennika pracy, kopiowanie tygodnia do raportu i automatyczna historia zmian.' }
   ];
   const WIDOK_KOPIA = { id: 'kopia', ikona: '💾', krotka: 'Kopia', nazwa: 'Kopia zapasowa i dane' };
+  const WIDOK_USTAWIENIA = { id: 'ustawienia', ikona: '⚙️', krotka: 'Ustawienia', nazwa: 'Ustawienia' };
   // Krok 9.5: osobna pozycja menu. Tylko informacja o planach, bez przycisków łączenia i bez kodu sieciowego.
   const WIDOK_INTEGRACJE = { id: 'integracje', ikona: '🔌', krotka: 'Integracje', nazwa: 'Integracje',
     opis: 'Lista planowanych integracji.' };
@@ -883,7 +893,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     return el('section', { class: 'karta', id: 'karta-ekran' },
       el('div', { class: 'naglowek-karty' }, el('h3', { text: '📲 Dodaj panel do ekranu początkowego' }),
         el('button', { type: 'button', id: 'ukryj-ekran', onclick: () => ukryjEkran(true) }, 'Ukryj')),
-      el('p', { class: 'drobny', text: 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych. Instrukcja jest też w zakładce Kopia.' }),
+      el('p', { class: 'drobny', text: 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych. Instrukcja jest też w ⚙️ Ustawieniach.' }),
       krokiEkranu());
   }
   const KLUCZ_WYGLAD = 'awcc-wyglad';
@@ -904,6 +914,16 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       el('div', { class: 'przyciski', role: 'group', 'aria-label': 'Wygląd panelu' }, Object.keys(WYGLADY).map((w) =>
         el('button', { type: 'button', id: 'wyglad-' + w, class: w === biezacy ? 'glowny' : null, 'aria-pressed': String(w === biezacy), onclick: () => wybierzWyglad(w) }, WYGLADY[w]))),
       el('p', { class: 'drobny', text: 'Automatyczny = jak w ustawieniach telefonu lub komputera. Wybór dotyczy tylko tego urządzenia i nie trafia do kopii.' }));
+  }
+  // Cykl 19 (D51): ⚙️ Ustawienia (przycisk w nagłówku): ustawienia tylko tego urządzenia, poza kopią
+  function widokUstawienia() {
+    return [el('h2', { text: '⚙️ Ustawienia' }),
+      el('p', { class: 'opis-sekcji', text: 'Ustawienia dotyczą tylko tego urządzenia i nie trafiają do kopii zapasowej.' }),
+      kartaWygladu(),
+      el('section', { class: 'karta', id: 'karta-ekran-ustawienia' }, el('h3', { text: '📲 Ekran początkowy (iPhone, iPad)' }),
+        el('p', { class: 'drobny', id: 'stan-ekranu', text: zIkony() ? '✅ Panel jest otwarty z ikony na ekranie początkowym.' : 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych.' }),
+        krokiEkranu(),
+        naIOS() && !zIkony() && ekranUkryty() ? el('button', { type: 'button', id: 'pokaz-ekran', onclick: () => ukryjEkran(false) }, 'Pokaż instrukcję w „Mój dzień”') : null)];
   }
   function karta(tytul, ...dzieci) { return el('section', { class: 'karta' }, el('h3', { text: tytul }), dzieci); }
   function pustaLista(krok) {
@@ -1336,8 +1356,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   }
   function wierszQA(q) {
     const z = q.zadanieId ? stan.dane.zadania.find((x) => x.id === q.zadanieId) : null;
-    const wybor = (pole, zbior, etykieta, nazwa) => el('select', { class: 'szybki-' + pole, 'aria-label': etykieta + ': ' + q.tytul.slice(0, 60),
-      onchange: (e) => szybkaZmianaQA(q.id, pole, e.target.value) }, zbior.map((x) => el('option', { value: x, selected: x === q[pole] }, nazwa(x))));
+    // Cykl 19 (D52): widoczny podpis nad listą wyboru (zamiast legendy ikon pod nagłówkiem listy)
+    const wybor = (pole, zbior, etykieta, nazwa) => el('label', { class: 'pole-szybkie' }, el('span', { class: 'podpis-pola', text: etykieta }),
+      el('select', { class: 'szybki-' + pole, 'aria-label': etykieta + ': ' + q.tytul.slice(0, 60),
+        onchange: (e) => szybkaZmianaQA(q.id, pole, e.target.value) }, zbior.map((x) => el('option', { value: x, selected: x === q[pole] }, nazwa(x)))));
     return el('li', { class: 'pozycja', 'data-id': q.id },
       el('button', { type: 'button', class: 'tytul-zadania', onclick: () => otworzFormularzQA(q.id) },
         el('span', { class: 'tekst-tytulu', text: q.tytul }),
@@ -1348,7 +1370,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
         wybor('wynik', ZBIORY.wynikQA, 'Wynik', (x) => WYNIK_ZNAK[x] + ' ' + NAZWA_WYNIKU[x])),
       el('div', { class: 'ikony-wiersza' },
         el('button', { type: 'button', class: 'ikona-przycisk kopiuj-polecenie z-podpisem', 'aria-label': 'Kopiuj polecenie dla Claude: ' + q.tytul.slice(0, 60),
-          title: 'Kopiuj polecenie dla Claude', onclick: () => kopiujPolecenieQA(q.id) }, '📋 Dla Claude'),
+          title: 'Kopiuj polecenie do wklejenia w rozmowie z Claude', onclick: () => kopiujPolecenieQA(q.id) }, '📋 Dla Claude'),
         el('button', { type: 'button', class: 'ikona-przycisk z-podpisem', 'aria-label': 'Edytuj: ' + q.tytul.slice(0, 60), onclick: () => otworzFormularzQA(q.id) }, '✏️ Edytuj')),
       q.wynik === 'blad' && !q.zadanieId ? el('div', { class: 'podpowiedz' },
         el('span', { text: '💡 Wynik ❌ bez zadania. Utworzyć zadanie?' }),
@@ -1374,7 +1396,6 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
         el('div', { class: 'naglowek-karty' },
           el('h3', { id: 'naglowek-qa', text: 'Taski w testach' + (filtr !== 'wszystkie' ? ' · ' + FILTRY_QA[filtr].nazwa : '') + ' (' + pasujace.length + ')' }),
           filtr !== 'wszystkie' ? el('button', { type: 'button', id: 'qa-wszystkie', onclick: () => { stan.qaFiltr = 'wszystkie'; odswiez(); } }, 'Pokaż wszystkie') : null),
-        el('p', { class: 'drobny', id: 'legenda-qa', text: 'Wynik: ' + ZBIORY.wynikQA.map((x) => WYNIK_ZNAK[x] + ' ' + NAZWA_WYNIKU[x]).join(' · ') + '. „📋 Dla Claude” kopiuje polecenie do wklejenia w rozmowie z Claude.' }),
         widoczne.length ? el('ul', { class: 'lista', id: 'lista-qa' }, widoczne.map(wierszQA))
           : el('p', { class: 'pusto', id: 'brak-qa', text: q.length ? 'Brak wpisów dla filtra „' + FILTRY_QA[filtr].nazwa + '”.' : 'Brak wpisów QA. Dodaj pierwszy przyciskiem „➕ Dodaj wpis QA”.' }),
         pasujace.length > widoczne.length ? el('button', { type: 'button', class: 'pokaz-wiecej', id: 'wiecej-qa',
@@ -1954,7 +1975,6 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       onchange: (e) => { scalPlik(e.target.files[0]); e.target.value = ''; } });
     return [el('h2', { text: '💾 Kopia zapasowa i dane' }),
       el('p', { class: 'opis-sekcji', text: 'Dane są tylko w tej przeglądarce. Kopię trzymaj na swoim urządzeniu lub w prywatnej chmurze, nigdy w repozytorium.' }),
-      kartaWygladu(),
       karta('Stan',
         el('ul', { class: 'lista' },
           el('li', null, el('span', { class: 'glowny', text: 'Ostatnia kopia' }), el('strong', { id: 'stan-kopii',
@@ -1967,11 +1987,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
             text: stan.trwaly === true ? '✅ tak' : stan.trwaly === false ? '⚠️ niepewny: rób kopie' : 'brak danych' })),
           el('li', null, el('span', { class: 'glowny', text: 'Wpisy' }), el('span', { class: 'drobny',
             text: LISTY.filter((x) => x !== 'historia').map((x) => NAZWY_LIST[x] + ': ' + l[x]).join(' · ') }))),
-        stan.trwaly === true ? null : el('p', { class: 'drobny', id: 'wyjasnienie-trwalosci', text: 'ℹ️ Trwały zapis „niepewny” to decyzja przeglądarki, nie błąd panelu: przeglądarka może kiedyś usunąć dane strony (np. przy braku miejsca). Pomaga: panel otwierany z ikony na ekranie początkowym (karta niżej) i kopia co najmniej raz w tygodniu.' })),
-      karta('📲 Ekran początkowy (iPhone, iPad)',
-        el('p', { class: 'drobny', id: 'stan-ekranu', text: zIkony() ? '✅ Panel jest otwarty z ikony na ekranie początkowym.' : 'Zalecane na iPhonie: pełny ekran i mniejsze ryzyko utraty danych.' }),
-        krokiEkranu(),
-        naIOS() && !zIkony() && ekranUkryty() ? el('button', { type: 'button', id: 'pokaz-ekran', onclick: () => ukryjEkran(false) }, 'Pokaż instrukcję w „Mój dzień”') : null),
+        stan.trwaly === true ? null : el('p', { class: 'drobny', id: 'wyjasnienie-trwalosci', text: 'ℹ️ Trwały zapis „niepewny” to decyzja przeglądarki, nie błąd panelu: przeglądarka może kiedyś usunąć dane strony (np. przy braku miejsca). Pomaga: panel otwierany z ikony na ekranie początkowym (instrukcja w ⚙️ Ustawieniach) i kopia co najmniej raz w tygodniu.' })),
       karta('Kopia zapasowa',
         el('div', { class: 'przyciski' },
           el('button', { type: 'button', class: 'glowny', id: 'przycisk-eksport', onclick: eksportuj }, '💾 Pobierz kopię'),
@@ -2127,7 +2143,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   // ---------- Nawigacja ----------
   function biezacyWidok() {
     const id = location.hash.slice(1);
-    return id === 'kopia' ? WIDOK_KOPIA : id === 'integracje' ? WIDOK_INTEGRACJE : SEKCJE.find((s) => s.id === id) || SEKCJE[0];
+    return id === 'kopia' ? WIDOK_KOPIA : id === 'integracje' ? WIDOK_INTEGRACJE : id === 'ustawienia' ? WIDOK_USTAWIENIA : SEKCJE.find((s) => s.id === id) || SEKCJE[0];
   }
   function zbudujMenu() {
     const pozycja = (s, klasa) => el('a', { href: '#' + s.id, 'data-sekcja': s.id, class: klasa || null },
@@ -2137,17 +2153,18 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   }
   function odswiez() {
     const w = biezacyWidok();
-    document.querySelectorAll('#menu a').forEach((a) => {
+    document.querySelectorAll('#menu a, .naglowek a[data-sekcja]').forEach((a) => {
       if (a.dataset.sekcja === w.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    const widoki = { dzien: widokDzien, qa: widokQA, wdrozenia: widokWdrozenia, godziny: widokGodziny, dziennik: widokDziennik, integracje: widokIntegracje, kopia: widokKopia };
+    const widoki = { dzien: widokDzien, qa: widokQA, wdrozenia: widokWdrozenia, godziny: widokGodziny, dziennik: widokDziennik, integracje: widokIntegracje, kopia: widokKopia, ustawienia: widokUstawienia };
     document.getElementById('tresc').replaceChildren(...banery(), ...[widoki[w.id](w)].flat(2).filter(Boolean));
     document.title = w.nazwa + ' · Daily Dashboard';
   }
 
   // ---------- Start ----------
-  document.getElementById('data-dzis').textContent =
-    new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dzis = new Date();
+  document.querySelector('#data-dzis .data-pelna').textContent = dzis.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.querySelector('#data-dzis .data-krotka').textContent = dzis.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'short' });
   wczytaj();
   zbudujMenu();
   // Krok 9.7: prośba o trwały zapis (Safari może usuwać dane stron nieodwiedzanych przez 7 dni). Bez sieci.
@@ -2156,7 +2173,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
       stan.trwaly = !!t; if (biezacyWidok().id === 'kopia' && !document.getElementById('okno').open) odswiez();
     }).catch(() => { stan.trwaly = null; });
   }
-  // Cykl 18 (D47): wygląd automatyczny / jasny / ciemny (karta w zakładce Kopia); zapamiętany tylko na tym urządzeniu (poza kopią i scalaniem).
+  // Cykl 18 (D47): wygląd automatyczny / jasny / ciemny (karta w ⚙️ Ustawieniach, cykl 19); zapamiętany tylko na tym urządzeniu (poza kopią i scalaniem).
   try { ustawWyglad(localStorage.getItem(KLUCZ_WYGLAD)); } catch (e) { ustawWyglad('auto'); }
   // Krok 9.11: wyszukiwarka (przycisk w nagłówku, skrót „/” poza polami formularzy)
   document.getElementById('przycisk-szukaj').addEventListener('click', otworzSzukanie);
