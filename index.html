@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 (opis: README.md, decyzje: PROJECT_STATUS.md).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -28,6 +28,7 @@
 <style>
 :root {
   --tlo: #f4f5f7; --karta: #ffffff; --tekst: #1b1e24; --tekst2: #5a6170; --ramka: #dde1e7;
+  --ramka-pola: #808795; /* pola formularzy: kontrast ≥ 3:1 do tła i karty (WCAG 1.4.11) */
   --akcent: #2457d6; --akcent-tekst: #ffffff; --akcent-tlo: #e8eefc;
   --czerwony: #b42318; --czerwony-tlo: #fdecea;
   --pomarancz: #9a4a00; --pomarancz-tlo: #fff3df;
@@ -40,6 +41,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --tlo: #111317; --karta: #1b1e24; --tekst: #e8eaef; --tekst2: #a4abb9; --ramka: #2e333c;
+    --ramka-pola: #666e7c;
     --akcent: #7ea6ff; --akcent-tekst: #0d1424; --akcent-tlo: #1d2842;
     --czerwony: #ff8a80; --czerwony-tlo: #3a1c1b;
     --pomarancz: #ffb86b; --pomarancz-tlo: #3a2a13;
@@ -187,7 +189,7 @@ details.karta[open] > summary { margin-bottom: 4px; }
 .formularz { display: grid; gap: 6px; }
 .formularz label, .formularz .etykieta-grupy { font-weight: 600; font-size: var(--f-maly); margin-top: 8px; }
 .formularz input[type="text"], .formularz input[type="date"], .formularz textarea, .formularz select {
-  width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 10px;
+  width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka-pola); border-radius: 10px;
   background: var(--tlo); color: var(--tekst); font-size: 16px; }
 .formularz textarea { resize: vertical; min-height: 72px; }
 /* Krok 9.12: najbliższe 7 dni */
@@ -205,7 +207,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .segmenty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .formularz label.segment { position: relative; margin: 0; }
 .segment input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.segment span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--ramka); border-radius: 10px; font-weight: 700; }
+.segment span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--ramka-pola); border-radius: 10px; font-weight: 700; }
 .segment input:checked + span { background: var(--akcent); color: var(--akcent-tekst); border-color: var(--akcent); }
 .segment input:focus-visible + span { outline: 3px solid var(--akcent); outline-offset: 2px; }
 .skroty-terminu { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -222,7 +224,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .segmenty.piec { grid-template-columns: repeat(5, 1fr); }
 .szybki-wpis { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .szybki-wpis select, .szybki-wpis input, .filtry select, .tydzien select, #filtr-sekcja {
-  min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; min-width: 0; }
+  min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; min-width: 0; }
 @media (min-width: 600px) { .szybki-wpis { grid-template-columns: 150px 1fr auto; } }
 .filtry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
 .filtry .zakresy { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -234,13 +236,13 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .wpis .tytul-zadania { font-weight: 400; }
 .wpis .znak-wyniku { flex: none; width: 1.6em; text-align: center; }
 .tydzien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pole-kopii { width: 100%; min-height: 220px; font: .88rem/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px; border: 1px solid var(--ramka); border-radius: 10px; background: var(--tlo); color: var(--tekst); }
+.pole-kopii { width: 100%; min-height: 220px; font: .88rem/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); }
 .pokaz-wiecej { margin-top: 8px; }
 /* Krok 9.4: QA i Wdrożenia */
 .lista li.pozycja { align-items: center; gap: 4px 8px; padding: 6px 0; }
 .pozycja .tytul-zadania { flex: 1 1 200px; }
 .pozycja .szybkie { display: flex; flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; align-items: center; min-width: 0; }
-.pozycja .szybkie select { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--ramka); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; }
+.pozycja .szybkie select { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; }
 @media (min-width: 600px) { .pozycja .szybkie { flex: 0 1 auto; } .pozycja .szybkie select { flex: 0 1 auto; max-width: 200px; } }
 /* Wiersz QA: telefon = tytuł + ikony w 1. rzędzie, listy wyboru na całą szerokość w 2.; od 600 px: tytuł, listy, ikony w jednym rzędzie. */
 .pozycja .ikony-wiersza { display: flex; flex: none; gap: 0; align-items: center; }
@@ -252,7 +254,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 .podpowiedz button { min-height: 44px; }
 .formularz .pole-wyboru { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; margin: 0; }
 .formularz .pole-wyboru input { width: 22px; height: 22px; accent-color: var(--akcent); }
-.formularz input[type="number"] { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; }
+.formularz input[type="number"] { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; }
 @media (min-width: 900px) { .pozycja .szybkie select, .podpowiedz button { min-height: 36px; } }
 @media (min-width: 900px) { .lista li.wpis { padding: 2px 0; } .wpis .ikona-przycisk { min-height: 36px; padding: 4px; } }
 
