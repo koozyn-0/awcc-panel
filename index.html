@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.10 (opis: README.md, decyzje: PROJECT_STATUS.md).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.11 (opis: README.md, decyzje: PROJECT_STATUS.md).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/wsoi7Wyac4675rBIP/Dssnr2wQe/PZVOAZnEV8oGFY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ASY3edDauw4A4xENBn2WhnxV0qkPnb53I9BP1LuleXc='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -60,7 +60,7 @@ button, .przycisk, input, select, textarea { font: inherit; }
 /* Układ: mobile-first */
 .naglowek {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: 8px; /* krok 9.11: 8 px (było 12), żeby data z 🔍 mieściła się w 1 linii na iPhone 13 */
   padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
   background: var(--karta); border-bottom: 1px solid var(--ramka);
 }
@@ -190,6 +190,14 @@ details.karta[open] > summary { margin-bottom: 4px; }
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 10px;
   background: var(--tlo); color: var(--tekst); font-size: 16px; }
 .formularz textarea { resize: vertical; min-height: 72px; }
+/* Krok 9.11: wyszukiwarka */
+.naglowek #przycisk-szukaj { font-size: 1.15rem; min-height: 44px; }
+#wyniki-szukania h3 { font-size: var(--f-maly); color: var(--tekst2); margin: 14px 0 4px; }
+#wyniki-szukania ul { list-style: none; margin: 0; padding: 0; }
+button.wynik { display: block; width: 100%; min-height: 44px; padding: 8px; text-align: left; border-color: transparent; background: none; border-radius: 8px; }
+button.wynik:hover { background: var(--akcent-tlo); }
+button.wynik .glowny { display: block; font-weight: 600; overflow-wrap: anywhere; }
+button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--tekst2); overflow-wrap: anywhere; }
 .segmenty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .formularz label.segment { position: relative; margin: 0; }
 .segment input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
@@ -289,6 +297,7 @@ details.karta[open] > summary { margin-bottom: 4px; }
     <div class="data" id="data-dzis"></div>
   </div>
   <div class="odstep"></div>
+  <button type="button" class="ikona-przycisk" id="przycisk-szukaj" aria-label="Szukaj w panelu (skrót: /)" title="Szukaj (/)">🔍</button>
   <a class="przycisk tylko-maly" href="#kopia" id="naglowek-kopia">💾 Kopia</a>
 </header>
 <nav class="menu" id="menu" aria-label="Sekcje panelu"></nav>
@@ -482,7 +491,7 @@ details.karta[open] > summary { margin-bottom: 4px; }
   // ---------- Zapis w przeglądarce ----------
   // surowe: tekst danych w przeglądarce w chwili ostatniego odczytu/zapisu (do wykrywania zmian z innej karty)
   const stan = { dane: pusteDane(), zapisDziala: true, uszkodzone: false, surowe: null, zmianaWTle: false,
-    filtr: 'wszystkie', zrobioneOtwarte: false,
+    filtr: 'wszystkie', zrobioneOtwarte: false, szukaj: '', // krok 9.11: ostatnie zapytanie (tylko w pamięci)
     // Krok 9.3: dziennik i historia (stan widoku, nie zapisywany)
     dzTyp: 'wszystkie', dzZakres: '30dni', dzLimit: 50, szybkiTyp: 'test', histSekcja: 'wszystkie', histLimit: 50, tydzienKopii: 'biezacy',
     // Krok 9.4: QA i Wdrożenia
@@ -1913,6 +1922,93 @@ details.karta[open] > summary { margin-bottom: 4px; }
     return wynik;
   }
 
+  // ---------- Wyszukiwarka (krok 9.11): tylko odczyt, dane bez zmian ----------
+  const MAX_WYNIKOW_GRUPY = 10;
+  const GRUPY_SZUKANIA = [
+    { lista: 'zadania', widok: 'dzien', ikona: '🏠', nazwa: 'Zadania' },
+    { lista: 'qa', widok: 'qa', ikona: '🧪', nazwa: 'QA' },
+    { lista: 'wdrozenia', widok: 'wdrozenia', ikona: '🚀', nazwa: 'Wdrożenia' },
+    { lista: 'dziennik', widok: 'dziennik', ikona: '📓', nazwa: 'Dziennik' },
+    { lista: 'obowiazki', widok: 'dzien', ikona: '🏠', nazwa: 'Obowiązki cykliczne' },
+    { lista: 'godziny', widok: 'godziny', ikona: '⏱️', nazwa: 'Godziny (kroki checklist)' }
+  ];
+  // Bez wielkości liter i polskich znaków. Każdy znak → dokładnie jeden znak, więc pozycje zgadzają się z oryginałem.
+  function bezZnakow(t) {
+    return String(t).replace(/[^ -~]/g, (c) => { const m = c.toLowerCase().normalize('NFD')[0]; return m === 'ł' ? 'l' : m; })
+      .replace(/[A-Z]+/g, (x) => x.toLowerCase());
+  }
+  function skrocTekst(t, n) { const j = String(t).replace(/\s+/g, ' ').trim(); return j.length > n ? j.slice(0, n - 1) + '…' : j; }
+  function indeksWyszukiwania(d) {
+    const wpisy = [];
+    const dodaj = (lista, zmieniono, pola, meta, otworz) => {
+      const p = pola.filter(Boolean).map((t) => ({ tekst: t, norm: bezZnakow(t) }));
+      if (p.length) wpisy.push({ lista, zmieniono, pola: p, calosc: p.map((x) => x.norm).join('\n'), meta: meta.filter(Boolean).join(' · '), otworz });
+    };
+    for (const z of d.zadania) dodaj('zadania', z.zmieniono, [z.tytul, z.opis], [z.priorytet, z.status, z.termin ? 'termin ' + ladnaData(z.termin) : ''], () => otworzFormularzZadania(z.id));
+    for (const q of d.qa) dodaj('qa', q.zmieniono, [q.tytul, q.notatka], [q.etap, WYNIK_ZNAK[q.wynik] + ' ' + NAZWA_WYNIKU[q.wynik]], () => otworzFormularzQA(q.id));
+    for (const w of d.wdrozenia) dodaj('wdrozenia', w.zmieniono, [w.wersja, w.instancje, w.uwagi], [ladnaData(w.data), w.status], () => otworzFormularzWdrozenia(w.id));
+    for (const x of d.dziennik) dodaj('dziennik', x.zmieniono, [x.opis], [ladnaData(x.data), x.typ, x.wynik ? WYNIK_ZNAK[x.wynik] : ''], () => otworzFormularzWpisu(x.id));
+    for (const o of d.obowiazki) dodaj('obowiazki', o.zmieniono, [o.nazwa, o.kiedy], [o.czestotliwosc], () => otworzFormularzObowiazku(o.id));
+    for (const g of d.godziny) {
+      const biezacy = g.miesiac === biezacyMiesiac();
+      for (const k of g.kroki) dodaj('godziny', g.zmieniono, [k.nazwa], [nazwaMiesiaca(g.miesiac), k.zrobione ? '✔ zrobione' : 'do zrobienia', biezacy ? '' : 'tylko odczyt'],
+        biezacy ? () => otworzFormularzKroku(g.id, k.id) : null);
+    }
+    return wpisy;
+  }
+  // Fragment tekstu z trafieniem, gdy słowa nie widać w skróconym tytule (np. trafienie w opisie lub notatce).
+  function fragmentTrafienia(w, slowa) {
+    const ukryte = slowa.filter((s) => { const i = w.pola[0].norm.indexOf(s); return i < 0 || i + s.length > 90; });
+    if (!ukryte.length) return '';
+    for (const p of w.pola) {
+      const i = p.norm.indexOf(ukryte[0]);
+      if (i < 0 || (p === w.pola[0] && i + ukryte[0].length <= 90)) continue;
+      const od = Math.max(0, i - 30), do_ = Math.min(p.tekst.length, i + 70);
+      return (od > 0 ? '…' : '') + p.tekst.slice(od, do_).replace(/\s+/g, ' ').trim() + (do_ < p.tekst.length ? '…' : '');
+    }
+    return '';
+  }
+  function otworzSzukanie() {
+    const indeks = indeksWyszukiwania(stan.dane);
+    const pole = el('input', { type: 'text', id: 'pole-szukaj', autocomplete: 'off', enterkeyhint: 'search', 'aria-describedby': 'szukaj-stan',
+      placeholder: 'np. logowanie, 1.4, Klient X', value: stan.szukaj });
+    const opis = el('p', { class: 'drobny', id: 'szukaj-stan', role: 'status' });
+    const wyniki = el('div', { id: 'wyniki-szukania' });
+    const przejdz = (g, w) => {
+      if (location.hash.slice(1) !== g.widok) location.hash = '#' + g.widok;
+      if (w.otworz) w.otworz(); else document.getElementById('okno').close();
+    };
+    const pokaz = () => {
+      const slowa = bezZnakow(pole.value).split(/\s+/).filter(Boolean);
+      wyniki.replaceChildren();
+      if (slowa.join('').length < 2) { opis.textContent = 'Wpisz co najmniej 2 znaki. Wielkość liter i polskie znaki nie mają znaczenia.'; return; }
+      const trafienia = indeks.filter((w) => slowa.every((s) => w.calosc.includes(s)));
+      opis.textContent = trafienia.length ? 'Znaleziono: ' + trafienia.length + '. Wybierz wynik, aby go otworzyć.' : 'Brak wyników dla „' + skrocTekst(pole.value, 60) + '”.';
+      for (const g of GRUPY_SZUKANIA) {
+        const t = trafienia.filter((w) => w.lista === g.lista).sort((a, b) => b.zmieniono.localeCompare(a.zmieniono));
+        if (!t.length) continue;
+        wyniki.append(el('section', { 'data-lista': g.lista },
+          el('h3', { text: g.ikona + ' ' + g.nazwa + ' (' + t.length + ')' }),
+          el('ul', null, t.slice(0, MAX_WYNIKOW_GRUPY).map((w) => {
+            const fragment = fragmentTrafienia(w, slowa);
+            return el('li', null, el('button', { type: 'button', class: 'wynik', onclick: () => przejdz(g, w) },
+              el('span', { class: 'glowny', text: skrocTekst(w.pola[0].tekst, 90) }),
+              w.meta ? el('span', { class: 'drobny', text: w.meta }) : null,
+              fragment ? el('span', { class: 'drobny fragment', text: fragment }) : null));
+          })),
+          t.length > MAX_WYNIKOW_GRUPY ? el('p', { class: 'drobny', text: 'I jeszcze ' + (t.length - MAX_WYNIKOW_GRUPY) + '. Dopisz kolejne słowo, aby zawęzić.' }) : null));
+      }
+    };
+    pole.addEventListener('input', () => { stan.szukaj = pole.value; pokaz(); });
+    // Pole tekstowe (nie „search”): Esc od razu zamyka okno, jak w pozostałych oknach panelu.
+    // Enter chowa klawiaturę telefonu; wynik otwiera się dopiero po wybraniu (bez niespodzianek).
+    pole.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pole.blur(); } });
+    otworzOkno('🔍 Szukaj', el('div', { class: 'formularz' },
+      el('label', { for: 'pole-szukaj', text: 'Szukaj w zadaniach, QA, wdrożeniach, dzienniku, obowiązkach i Godzinach' }), pole, opis, wyniki),
+      [{ tekst: 'Zamknij', id: 'zamknij' }]);
+    pokaz(); pole.focus(); if (pole.value) pole.select();
+  }
+
   // ---------- Nawigacja ----------
   function biezacyWidok() {
     const id = location.hash.slice(1);
@@ -1945,6 +2041,13 @@ details.karta[open] > summary { margin-bottom: 4px; }
       stan.trwaly = !!t; if (biezacyWidok().id === 'kopia' && !document.getElementById('okno').open) odswiez();
     }).catch(() => { stan.trwaly = null; });
   }
+  // Krok 9.11: wyszukiwarka (przycisk w nagłówku, skrót „/” poza polami formularzy)
+  document.getElementById('przycisk-szukaj').addEventListener('click', otworzSzukanie);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.getElementById('okno').open) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); otworzSzukanie();
+  });
   window.addEventListener('hashchange', () => { odswiez(); document.getElementById('tresc').focus({ preventScroll: true }); window.scrollTo(0, 0); });
   // Inna karta zapisała dane: odśwież widok. Gdy otwarte jest okno (np. formularz), nie podmieniamy danych
   // pod spodem; zapis z tego okna wykryje konflikt i pokaże komunikat.
