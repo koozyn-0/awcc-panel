@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności + poprawki po testach na telefonie, cykle 18–19 (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.13 + audyt dostępności + poprawki po testach na telefonie, cykle 18–20 (opis: README.md, decyzje: PROJECT_STATUS.md i docs/archiwum/).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZWxkkMAIEGC9IbjUal+F5qCb7g/zAZJoxi93ysuzj/M='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rf5dualnKaFB0RWqhbFBWHtN3Re33JuAmsKWVJd989I='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -238,6 +238,9 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
 
 /* Krok 9.3: dziennik i historia */
 .segmenty.piec { grid-template-columns: repeat(5, 1fr); }
+/* Cykl 20 (D53): wynik w formularzach QA i dziennika jako zwykły napis (bez ikon); telefon: 3 w rzędzie, szerszy ekran: 5 */
+.segmenty.piec.napisy { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.segmenty.napisy .segment span { font-weight: 600; font-size: var(--f-maly); padding: 4px 6px; text-align: center; }
 .szybki-wpis { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .szybki-wpis select, .szybki-wpis input, .filtry select, .tydzien select, #filtr-sekcja {
   min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka-pola); border-radius: 10px; background: var(--tlo); color: var(--tekst); font-size: 16px; min-width: 0; }
@@ -1307,10 +1310,10 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const tytul = el('input', { type: 'text', id: 'pole-tytul-qa', maxlength: String(MAX_TYTUL), autocomplete: 'off', required: true, 'aria-required': 'true', value: q ? q.tytul : '' });
     const etap = el('select', { id: 'pole-etap' }, ZBIORY.etapQA.map((x) => el('option', { value: x, selected: x === (q ? q.etap : 'analiza') }, x)));
     const biezacyWynik = q ? q.wynik : 'w toku';
-    const wyniki = el('div', { class: 'segmenty piec', role: 'radiogroup', 'aria-labelledby': 'etykieta-wynik-qa' },
+    const wyniki = el('div', { class: 'segmenty piec napisy', role: 'radiogroup', 'aria-labelledby': 'etykieta-wynik-qa' },
       ZBIORY.wynikQA.map((x) => el('label', { class: 'segment', title: NAZWA_WYNIKU[x] },
         el('input', { type: 'radio', name: 'wynikqa', value: x, id: 'wynikqa-' + x.replace(' ', '-'), checked: x === biezacyWynik, 'aria-label': NAZWA_WYNIKU[x] }),
-        el('span', { text: WYNIK_ZNAK[x] }))));
+        el('span', { text: NAZWA_WYNIKU[x] }))));
     const notatka = el('textarea', { id: 'pole-notatka', maxlength: String(MAX_TEKST), rows: '3', text: q ? q.notatka : '' });
     // Zadania do powiązania: aktywne + obecnie powiązane (nawet zrobione).
     const zadania = stan.dane.zadania.filter((z) => z.status !== 'zrobione' || (q && z.id === q.zadanieId));
@@ -1788,11 +1791,11 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     const typ = el('select', { id: 'pole-typ' }, ZBIORY.typDziennika.map((t) => el('option', { value: t, selected: t === biezacyTyp }, t)));
     const opis = el('textarea', { id: 'pole-opis-wpisu', maxlength: String(MAX_TEKST), rows: '4', required: true, 'aria-required': 'true', text: w ? w.opis : '' });
     const biezacyWynik = w && w.wynik ? w.wynik : 'brak';
-    const wyniki = el('div', { class: 'segmenty piec', role: 'radiogroup', 'aria-labelledby': 'etykieta-wynik' },
+    const wyniki = el('div', { class: 'segmenty piec napisy', role: 'radiogroup', 'aria-labelledby': 'etykieta-wynik' },
       ['brak'].concat(ZBIORY.wynik).map((x) => el('label', { class: 'segment', title: x === 'brak' ? 'bez wyniku' : x },
         el('input', { type: 'radio', name: 'wynik', value: x, id: 'wynik-' + x, checked: x === biezacyWynik,
           'aria-label': x === 'brak' ? 'bez wyniku' : x }),
-        el('span', { text: x === 'brak' ? '–' : WYNIK_ZNAK[x] }))));
+        el('span', { text: x === 'brak' ? 'bez wyniku' : NAZWA_WYNIKU[x] }))));
     const blad = el('p', { class: 'blad-formularza', id: 'blad-formularza', role: 'alert' });
     const skrot = (tekst, wartosc, idP) => el('button', { type: 'button', id: idP, onclick: () => { data.value = wartosc(); } }, tekst);
     const tresc = el('div', { class: 'formularz' },
