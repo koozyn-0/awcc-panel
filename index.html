@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!--
-  Daily Dashboard (AI Work Command Center): kroki 9.1–9.11 (opis: README.md, decyzje: PROJECT_STATUS.md).
+  Daily Dashboard (AI Work Command Center): kroki 9.1–9.12 (opis: README.md, decyzje: PROJECT_STATUS.md).
   Publikacja: tylko ten plik, jako index.html w repozytorium awcc-panel (GitHub Pages).
   Bezpieczeństwo:
   - CSP blokuje wszystkie połączenia sieciowe i zewnętrzne pliki.
@@ -12,7 +12,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ASY3edDauw4A4xENBn2WhnxV0qkPnb53I9BP1LuleXc='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v8O7EEjSvUSS46Q5WBXXN4VL9PbbVNLTAawpuSm9DkI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -190,6 +190,10 @@ details.karta[open] > summary { margin-bottom: 4px; }
   width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ramka); border-radius: 10px;
   background: var(--tlo); color: var(--tekst); font-size: 16px; }
 .formularz textarea { resize: vertical; min-height: 72px; }
+/* Krok 9.12: najbliższe 7 dni */
+.dzien-tygodnia h4 { margin: 12px 0 2px; font-size: var(--f-maly); color: var(--tekst2); }
+.dzien-tygodnia h4::first-letter { text-transform: uppercase; }
+#tydzien > p.drobny { font-size: var(--f-drobny); color: var(--tekst2); margin-bottom: 0; }
 /* Krok 9.11: wyszukiwarka */
 .naglowek #przycisk-szukaj { font-size: 1.15rem; min-height: 44px; }
 #wyniki-szukania h3 { font-size: var(--f-maly); color: var(--tekst2); margin: 14px 0 4px; }
@@ -491,7 +495,7 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
   // ---------- Zapis w przeglądarce ----------
   // surowe: tekst danych w przeglądarce w chwili ostatniego odczytu/zapisu (do wykrywania zmian z innej karty)
   const stan = { dane: pusteDane(), zapisDziala: true, uszkodzone: false, surowe: null, zmianaWTle: false,
-    filtr: 'wszystkie', zrobioneOtwarte: false, szukaj: '', // krok 9.11: ostatnie zapytanie (tylko w pamięci)
+    filtr: 'wszystkie', zrobioneOtwarte: false, tydzienOtwarty: true, szukaj: '', // krok 9.11: ostatnie zapytanie (tylko w pamięci)
     // Krok 9.3: dziennik i historia (stan widoku, nie zapisywany)
     dzTyp: 'wszystkie', dzZakres: '30dni', dzLimit: 50, szybkiTyp: 'test', histSekcja: 'wszystkie', histLimit: 50, tydzienKopii: 'biezacy',
     // Krok 9.4: QA i Wdrożenia
@@ -1059,6 +1063,34 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
     ].filter(Boolean));
     nazwa.focus();
   }
+  // ---------- Najbliższe 7 dni (krok 9.12): tylko odczyt, z dat już zapisanych w panelu ----------
+  const DNI_PLANU = 7;
+  function terminyTygodnia(d) {
+    const koniec = dodajDni(d, DNI_PLANU - 1), w = [], PRI = { P1: 0, P2: 1, P3: 2 };
+    const dodaj = (data, kolejnosc, tekst, chip, klasa, otworz) => { if (data >= d && data <= koniec) w.push({ data, kolejnosc, tekst, chip, klasa, otworz }); };
+    for (const z of stan.dane.zadania) if (z.status !== 'zrobione' && z.termin)
+      dodaj(z.termin, PRI[z.priorytet], '📌 ' + z.tytul, z.priorytet + (z.status === 'czeka' ? ' · czeka' : ''), z.priorytet, () => otworzFormularzZadania(z.id));
+    for (const x of stan.dane.wdrozenia) {
+      if (x.status === 'zaplanowane') dodaj(x.data, 3, '🚀 Wdrożenie ' + x.wersja, 'zaplanowane', '', () => otworzFormularzWdrozenia(x.id));
+      // Kontrola następnego dnia (jak w ściądze na daily); zaległe kontrole pokazuje sekcja Wdrożenia.
+      if (x.status === 'wdrożone' && !x.kontrolaData) dodaj(dodajDni(x.data, 1), 4, '🔎 Kontrola po wdrożeniu ' + x.wersja, 'kontrola', 'pomarancz', () => otworzFormularzWdrozenia(x.id));
+    }
+    for (const g of stan.dane.godziny) for (const k of g.kroki) if (!k.zrobione && k.termin)
+      dodaj(k.termin, 5, '⏱️ ' + k.nazwa, 'Godziny', '', g.miesiac === biezacyMiesiac() ? () => otworzFormularzKroku(g.id, k.id) : () => { location.hash = '#godziny'; });
+    return w.sort((a, b) => a.data.localeCompare(b.data) || a.kolejnosc - b.kolejnosc || a.tekst.localeCompare(b.tekst, 'pl'));
+  }
+  function kartaTygodnia(d) {
+    const t = terminyTygodnia(d), dni = [...new Set(t.map((x) => x.data))];
+    const nazwaDnia = (x) => naDate(x).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + (x === d ? ' · dziś' : x === dodajDni(d, 1) ? ' · jutro' : '');
+    return el('details', { class: 'karta', id: 'tydzien', open: stan.tydzienOtwarty, ontoggle: (e) => { stan.tydzienOtwarty = e.target.open; } },
+      el('summary', { text: '📅 Najbliższe ' + DNI_PLANU + ' dni (' + t.length + ')' }),
+      t.length ? dni.map((x) => el('div', { class: 'dzien-tygodnia', 'data-data': x }, el('h4', { text: nazwaDnia(x) }),
+        el('ul', { class: 'lista' }, t.filter((y) => y.data === x).map((y) => el('li', null,
+          el('button', { type: 'button', class: 'tytul-zadania', onclick: y.otworz }, el('span', { class: 'tekst-tytulu', text: y.tekst })),
+          el('span', { class: 'chip' + (y.klasa ? ' ' + y.klasa : ''), text: y.chip }))))))
+        : el('p', { class: 'pusto', id: 'brak-terminow', text: 'Brak terminów w najbliższych ' + DNI_PLANU + ' dniach.' }),
+      el('p', { class: 'drobny', text: 'Terminy zadań i kroków Godzin, zaplanowane wdrożenia, kontrola dzień po wdrożeniu. Zadania po terminie: kafelek „Po terminie”.' }));
+  }
   function widokDzien(s) {
     const d = dzisiaj(), jutro = dodajDni(d, 1);
     const aktywne = stan.dane.zadania.filter((z) => z.status !== 'zrobione');
@@ -1096,12 +1128,13 @@ button.wynik .drobny { display: block; font-size: var(--f-drobny); color: var(--
           filtr !== 'wszystkie' ? el('button', { type: 'button', id: 'przycisk-wszystkie', onclick: () => { stan.filtr = 'wszystkie'; odswiez(); } }, 'Pokaż wszystkie') : null),
         widoczne.length ? el('ul', { class: 'lista', id: 'lista-zadan' }, widoczne.map((z) => wierszZadania(z, d, jutro)))
           : el('p', { class: 'pusto', id: 'brak-zadan', text: pustyKomunikat })),
+      kartaTygodnia(d),
       el('details', { class: 'karta', id: 'zrobione', open: stan.zrobioneOtwarte, ontoggle: (e) => { stan.zrobioneOtwarte = e.target.open; } },
         el('summary', { text: '✅ Zrobione (' + zrobione.length + ')' }),
         zrobione.length ? el('ul', { class: 'lista', id: 'lista-zrobionych' }, zrobione.map((z) => wierszZadania(z, d, jutro)))
           : el('p', { class: 'pusto', text: 'Brak zrobionych zadań.' })),
       karta('Obowiązki cykliczne', stan.dane.obowiazki.length ? el('ul', { class: 'lista obowiazki', id: 'lista-obowiazkow' }, stan.dane.obowiazki.map((o) =>
-        el('li', { 'data-id': o.id }, el('button', { type: 'button', class: 'tytul-zadania glowny', onclick: () => otworzFormularzObowiazku(o.id) },
+        el('li', { 'data-id': o.id }, el('button', { type: 'button', class: 'tytul-zadania', onclick: () => otworzFormularzObowiazku(o.id) },
           el('span', { class: 'tekst-tytulu', text: o.nazwa })), el('span', { class: 'chip', text: o.czestotliwosc }),
           el('span', { class: 'drobny', text: o.kiedy || '–' }),
           el('button', { type: 'button', class: 'ikona-przycisk', 'aria-label': 'Edytuj: ' + o.nazwa.slice(0, 60), onclick: () => otworzFormularzObowiazku(o.id) }, '✏️'))))
