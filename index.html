@@ -11,7 +11,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dceOu8lDjumBdzcy3qMczUWHwzDClp7DLghA5W6UliA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/wsoi7Wyac4675rBIP/Dssnr2wQe/PZVOAZnEV8oGFY='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1007,6 +1007,48 @@ details.karta[open] > summary { margin-bottom: 4px; }
     if (!s.liczba) { pokazKomunikat('Brak danych do ściągi: dodaj zadania, wpisy QA lub dziennika.', 'info'); return; }
     await kopiujTekst(s.tekst, '📋 Skopiowano ściągę na daily. Przed wklejeniem sprawdź, czy nie ma danych wrażliwych.');
   }
+  // ---------- Obowiązki cykliczne (krok 9.10) ----------
+  function otworzFormularzObowiazku(id) {
+    const o = id ? stan.dane.obowiazki.find((x) => x.id === id) : null;
+    if (id && !o) return;
+    const nazwa = el('input', { type: 'text', id: 'pole-nazwa-ob', maxlength: String(MAX_TYTUL), autocomplete: 'off', required: true, 'aria-required': 'true', value: o ? o.nazwa : '' });
+    const czest = el('select', { id: 'pole-czestotliwosc' }, ZBIORY.czestotliwosc.map((x) => el('option', { value: x, selected: x === (o ? o.czestotliwosc : 'co tydzień') }, x)));
+    const kiedy = el('input', { type: 'text', id: 'pole-kiedy', maxlength: String(MAX_TYTUL), autocomplete: 'off', placeholder: 'np. piątek, rano, 1. dzień miesiąca', value: o ? o.kiedy : '' });
+    const blad = el('p', { class: 'blad-formularza', id: 'blad-formularza', role: 'alert' });
+    const tresc = el('div', { class: 'formularz' },
+      el('label', { for: 'pole-nazwa-ob', text: 'Obowiązek (ogólnie, bez danych osób) *' }), nazwa,
+      el('label', { for: 'pole-czestotliwosc', text: 'Jak często' }), czest,
+      el('label', { for: 'pole-kiedy', text: 'Kiedy (opcjonalnie)' }), kiedy, blad);
+    let zapisane = false;
+    const sprawdz = () => { blad.textContent = ''; if (!nazwa.value.trim()) { blad.textContent = 'Wpisz nazwę obowiązku.'; nazwa.focus(); return false; } return true; };
+    const zapiszOb = () => {
+      if (zapisane) return; zapisane = true;
+      const pola = { nazwa: nazwa.value.trim().slice(0, MAX_TYTUL), czestotliwosc: ZBIORY.czestotliwosc.includes(czest.value) ? czest.value : 'co tydzień', kiedy: kiedy.value.trim().slice(0, MAX_TYTUL) };
+      const ok = zmien((id ? 'Zmiana obowiązku: ' : 'Nowy obowiązek: ') + pola.nazwa, (d) => {
+        const t = teraz();
+        if (!id) { d.obowiazki.push(Object.assign({ id: noweId('o'), utworzono: t, zmieniono: t, zrodlo: 'reczne', zewnetrzneId: null }, pola)); dopiszHistorie('obowiazki', 'dodano', pola.nazwa); return; }
+        const x = d.obowiazki.find((y) => y.id === id); if (!x) return;
+        Object.assign(x, pola, { zmieniono: t }); dopiszHistorie('obowiazki', 'zmieniono', pola.nazwa);
+      });
+      if (ok) pokazKomunikat(id ? 'Zmiany zapisane.' : 'Obowiązek dodany.');
+    };
+    const usun = () => otworzOkno('Usunąć obowiązek?', el('p', { text: '„' + o.nazwa + '”' }), [
+      { tekst: 'Anuluj', id: 'anuluj' },
+      { tekst: 'Usuń obowiązek', klasa: 'niebezpieczny', id: 'potwierdz-usuniecie', akcja: () => {
+        const ok = zmien('Usunięcie obowiązku: ' + o.nazwa, (d) => {
+          const i = d.obowiazki.findIndex((x) => x.id === id); if (i < 0) return;
+          const [u] = d.obowiazki.splice(i, 1); oznaczUsuniete(id); dopiszHistorie('obowiazki', 'usunieto', u.nazwa);
+        });
+        if (ok) pokazKomunikat('Obowiązek usunięty.');
+      } }]);
+    nazwa.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#okno [data-akcja="zapisz"]').click(); } });
+    otworzOkno(o ? 'Edytuj obowiązek' : 'Nowy obowiązek cykliczny', tresc, [
+      { tekst: 'Anuluj', id: 'anuluj' },
+      o ? { tekst: 'Usuń', klasa: 'niebezpieczny', id: 'usun', akcja: usun } : null,
+      { tekst: o ? 'Zapisz zmiany' : 'Dodaj obowiązek', klasa: 'glowny', id: 'zapisz', sprawdz, akcja: zapiszOb }
+    ].filter(Boolean));
+    nazwa.focus();
+  }
   function widokDzien(s) {
     const d = dzisiaj(), jutro = dodajDni(d, 1);
     const aktywne = stan.dane.zadania.filter((z) => z.status !== 'zrobione');
@@ -1048,10 +1090,13 @@ details.karta[open] > summary { margin-bottom: 4px; }
         el('summary', { text: '✅ Zrobione (' + zrobione.length + ')' }),
         zrobione.length ? el('ul', { class: 'lista', id: 'lista-zrobionych' }, zrobione.map((z) => wierszZadania(z, d, jutro)))
           : el('p', { class: 'pusto', text: 'Brak zrobionych zadań.' })),
-      karta('Obowiązki cykliczne', stan.dane.obowiazki.length ? el('ul', { class: 'lista obowiazki' }, stan.dane.obowiazki.map((o) =>
-        el('li', null, el('span', { class: 'glowny', text: o.nazwa }), el('span', { class: 'chip', text: o.czestotliwosc }),
-          el('span', { class: 'drobny', text: o.kiedy || '🟨 kiedy: do uzupełnienia' }))))
-        : el('p', { class: 'pusto', text: 'Brak danych. Edycja obowiązków cyklicznych: osobny krok (do ustalenia). Na próbę wczytaj dane demonstracyjne w zakładce „Kopia”.' }))];
+      karta('Obowiązki cykliczne', stan.dane.obowiazki.length ? el('ul', { class: 'lista obowiazki', id: 'lista-obowiazkow' }, stan.dane.obowiazki.map((o) =>
+        el('li', { 'data-id': o.id }, el('button', { type: 'button', class: 'tytul-zadania glowny', onclick: () => otworzFormularzObowiazku(o.id) },
+          el('span', { class: 'tekst-tytulu', text: o.nazwa })), el('span', { class: 'chip', text: o.czestotliwosc }),
+          el('span', { class: 'drobny', text: o.kiedy || '–' }),
+          el('button', { type: 'button', class: 'ikona-przycisk', 'aria-label': 'Edytuj: ' + o.nazwa.slice(0, 60), onclick: () => otworzFormularzObowiazku(o.id) }, '✏️'))))
+        : el('p', { class: 'pusto', id: 'brak-obowiazkow', text: 'Brak obowiązków. Dodaj stałe czynności (np. daily, kontrola po wdrożeniu, porządki w piątek).' }),
+        el('button', { type: 'button', id: 'przycisk-dodaj-obowiazek', onclick: () => otworzFormularzObowiazku(null) }, '➕ Dodaj obowiązek'))];
   }
   // ---------- QA: operacje (krok 9.4) ----------
   const FILTRY_QA = {
