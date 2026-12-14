@@ -11,7 +11,7 @@
   - Dane tylko w localStorage przeglądarki i w plikach kopii użytkownika (nigdy w repozytorium).
   Opis danych: MODEL-DANYCH.md
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2mtViU7nJB+K+yYSzxH1KsNFIkSHnLmAmM1iD0WCzoI='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dceOu8lDjumBdzcy3qMczUWHwzDClp7DLghA5W6UliA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -968,6 +968,37 @@ details.karta[open] > summary { margin-bottom: 4px; }
           : (z.termin ? ladnaData(z.termin) + ' · ' : 'bez terminu · ') + z.status })),
       el('button', { type: 'button', class: 'ikona-przycisk', 'aria-label': 'Edytuj: ' + z.tytul, onclick: () => otworzFormularzZadania(z.id) }, '✏️'));
   }
+  // ---------- Ściąga na daily (krok 9.8, szablon reporting-assistant/daily.md) ----------
+  // „Wczoraj” = od poprzedniego dnia roboczego (w poniedziałek: piątek–niedziela) do wczoraj włącznie.
+  function poczatekWczoraj(d) { const dzien = naDate(d).getDay(); return dodajDni(d, dzien === 1 ? -3 : dzien === 0 ? -2 : -1); }
+  function sciagaDaily(d = dzisiaj()) {
+    const od = poczatekWczoraj(d), w = (x) => x >= od && x < d;
+    const linia = (t, n = 80) => { const x = String(t).replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1) + '…' : x; };
+    const lista = (el_, max) => el_.length > max ? el_.slice(0, max).join('; ') + ' (+' + (el_.length - max) + ')' : el_.join('; ');
+    const Z = stan.dane.zadania, Q = stan.dane.qa;
+    const wczoraj = Z.filter((z) => z.status === 'zrobione' && z.dataUkonczenia && w(z.dataUkonczenia)).map((z) => linia(z.tytul))
+      .concat(stan.dane.dziennik.filter((x) => w(x.data) && x.typ !== 'decyzja').sort((a, b) => a.data.localeCompare(b.data))
+        .map((x) => linia(x.typ + ': ' + x.opis) + (x.wynik ? ' ' + WYNIK_ZNAK[x.wynik] : '')));
+    const dzis = posortowaneZadania(Z.filter((z) => z.status !== 'zrobione' && z.status !== 'czeka'
+      && (z.status === 'w toku' || z.priorytet === 'P1' || (z.termin && z.termin <= d))))
+      .map((z) => linia(z.tytul) + (z.termin && z.termin < d ? ' (po terminie)' : ''));
+    const qa = [['przetestowane', Q.filter((q) => (q.wynik === 'ok' || q.wynik === 'uwagi') && q.zmieniono.slice(0, 10) >= od)],
+      ['wróciło', Q.filter((q) => q.wynik === 'blad')], ['w testach', Q.filter((q) => q.etap === 'testowanie' && q.wynik === 'w toku')]]
+      .filter((x) => x[1].length).map((x) => x[0] + ' ' + lista(x[1].map((q) => linia(q.tytul, 60)), 3));
+    const wdr = stan.dane.wdrozenia.filter((x) => x.data >= od && x.data <= d).sort((a, b) => a.data.localeCompare(b.data))
+      .map((x) => 'wersja ' + linia(x.wersja, 40) + ' (' + x.status + ')')
+      .concat(stan.dane.wdrozenia.filter((x) => x.status === 'wdrożone' && !x.kontrolaData && x.data < d).map((x) => 'kontrola do zrobienia: ' + linia(x.wersja, 40)));
+    const blokery = Z.filter((z) => z.status === 'czeka').map((z) => linia(z.tytul));
+    const decyzje = Q.filter((q) => q.etap === 'decyzja' && q.wynik === 'w toku').map((q) => 'Decyzja QA: ' + linia(q.tytul, 60));
+    const sekcje = [['✅ Wczoraj', lista(wczoraj, 6)], ['🔄 Dziś', lista(dzis, 5)], ['🧪 QA', qa.join(' / ')],
+      ['🚀 Wdrożenia', lista(Array.from(new Set(wdr)), 4)], ['⏸️ Blokery', lista(blokery, 4)], ['❗ Do decyzji', lista(decyzje, 3)]].filter((x) => x[1]);
+    return { tekst: ['DAILY – ' + d].concat(sekcje.map((x) => x[0] + ': ' + x[1])).join('\n'), liczba: sekcje.length };
+  }
+  async function kopiujDaily() {
+    const s = sciagaDaily();
+    if (!s.liczba) { pokazKomunikat('Brak danych do ściągi: dodaj zadania, wpisy QA lub dziennika.', 'info'); return; }
+    await kopiujTekst(s.tekst, '📋 Skopiowano ściągę na daily. Przed wklejeniem sprawdź, czy nie ma danych wrażliwych.');
+  }
   function widokDzien(s) {
     const d = dzisiaj(), jutro = dodajDni(d, 1);
     const aktywne = stan.dane.zadania.filter((z) => z.status !== 'zrobione');
@@ -995,7 +1026,8 @@ details.karta[open] > summary { margin-bottom: 4px; }
       : 'Brak zadań dla filtra „' + FILTRY[filtr].nazwa + '”.';
     return [naglowekSekcji(s),
       el('div', { class: 'akcje-sekcji' },
-        el('button', { type: 'button', class: 'glowny', id: 'przycisk-dodaj-zadanie', onclick: () => otworzFormularzZadania(null) }, '➕ Dodaj zadanie')),
+        el('button', { type: 'button', class: 'glowny', id: 'przycisk-dodaj-zadanie', onclick: () => otworzFormularzZadania(null) }, '➕ Dodaj zadanie'),
+        el('button', { type: 'button', id: 'przycisk-daily', title: 'Tekst wg reporting-assistant/daily.md', onclick: kopiujDaily }, '📋 Ściąga na daily')),
       el('div', { class: 'kafelki' },
         kafelekFiltra('poTerminie', 'czerwony'), kafelekFiltra('P1', 'czerwony'), kafelekFiltra('blisko', 'pomarancz'), kafelekFiltra('czeka', 'pomarancz')),
       el('section', { class: 'karta', id: 'karta-zadan' },
